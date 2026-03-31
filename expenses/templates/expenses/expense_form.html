@@ -1,0 +1,113 @@
+{% extends "expenses/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ title }}</h1>
+<p class="muted"><a href="{% url 'expenses:event_detail' event_id=event_id %}">← Back to event</a></p>
+<div class="card">
+  <form method="post" novalidate id="expense-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}
+    <div class="form-errors">{{ form.non_field_errors }}</div>
+    {% endif %}
+
+    <div class="form-row">
+      <label for="id_amount">Total amount (₹)</label>
+      {{ form.amount }}
+      {{ form.amount.errors }}
+    </div>
+
+    <div class="form-row">
+      <span class="muted" style="display:block;margin-bottom:0.35rem;">Split type</span>
+      {{ form.split_type }}
+      {{ form.split_type.errors }}
+    </div>
+
+    <div class="form-row">
+      <span class="muted" style="display:block;margin-bottom:0.35rem;">Participants</span>
+      {{ form.participants }}
+      {{ form.participants.errors }}
+    </div>
+
+    <div id="custom-weights" class="weight-grid{% if form.split_type.value != 'custom' %} hidden{% endif %}">
+      <span class="muted">Custom weights (only used when split is Custom)</span>
+      {% for fid, fname in form.fields.participants.choices %}
+      <label>{{ fname }}
+        <input type="number" name="weight_{{ fid }}" class="input" step="0.0001" min="0.0001" placeholder="weight">
+      </label>
+      {% endfor %}
+    </div>
+
+    <div class="form-row payer-rows">
+      <span class="muted" style="display:block;margin-bottom:0.35rem;">Paid by</span>
+      {{ payer_fs.management_form }}
+      <div id="payer-rows-container">
+        {% for pf in payer_fs %}
+        <div class="payer-row">
+          <div>
+            <label class="muted" style="font-size:0.75rem;">Person</label>
+            {{ pf.folk_id }}
+            {{ pf.folk_id.errors }}
+          </div>
+          <div>
+            <label class="muted" style="font-size:0.75rem;">Amount (₹)</label>
+            {{ pf.amount }}
+            {{ pf.amount.errors }}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% if payer_fs.non_form_errors %}
+      <div class="form-errors">{{ payer_fs.non_form_errors }}</div>
+      {% endif %}
+      <button type="button" class="btn btn-secondary btn-sm" id="add-payer-row" style="margin-top:0.5rem;">+ Add payer row</button>
+    </div>
+
+    <button type="submit" class="btn">Save expense</button>
+    <a class="btn btn-secondary" href="{% url 'expenses:event_detail' event_id=event_id %}">Cancel</a>
+  </form>
+</div>
+
+<template id="payer-empty-row">
+  <div class="payer-row payer-row-template">
+    <div>
+      <label class="muted" style="font-size:0.75rem;">Person</label>
+      {{ payer_fs.empty_form.folk_id }}
+    </div>
+    <div>
+      <label class="muted" style="font-size:0.75rem;">Amount (₹)</label>
+      {{ payer_fs.empty_form.amount }}
+    </div>
+  </div>
+</template>
+
+<script>
+(function () {
+  function splitCustom() {
+    var el = document.getElementById('custom-weights');
+    if (!el) return;
+    var sel = document.querySelector('#expense-form input[name="split_type"]:checked');
+    var isCustom = sel && sel.value === 'custom';
+    el.classList.toggle('hidden', !isCustom);
+  }
+  document.querySelectorAll('#expense-form input[name="split_type"]').forEach(function (r) {
+    r.addEventListener('change', splitCustom);
+  });
+  splitCustom();
+
+  var addBtn = document.getElementById('add-payer-row');
+  var container = document.getElementById('payer-rows-container');
+  var tpl = document.getElementById('payer-empty-row');
+  var totalInput = document.getElementById('id_pay-TOTAL_FORMS');
+  if (addBtn && container && tpl && totalInput) {
+    addBtn.addEventListener('click', function () {
+      var idx = parseInt(totalInput.value, 10);
+      var html = tpl.innerHTML.replace(/__prefix__/g, idx);
+      var wrap = document.createElement('div');
+      wrap.innerHTML = html.trim();
+      container.appendChild(wrap.firstChild);
+      totalInput.value = idx + 1;
+    });
+  }
+})();
+</script>
+{% endblock %}

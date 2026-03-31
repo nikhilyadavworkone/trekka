@@ -1,0 +1,38 @@
+{% extends "expenses/base.html" %}
+{% block title %}Expense{% endblock %}
+{% block content %}
+<p class="muted"><a href="{% url 'expenses:event_detail' event_id=event_id %}">← Back to event</a></p>
+<h1 class="page-title">Expense</h1>
+<p class="muted">ID: <code>{{ expense_id }}</code></p>
+
+<div class="card">
+  <h2>Total</h2>
+  <p style="font-size:1.25rem;font-weight:650;">₹{{ amount|floatformat:2 }}</p>
+</div>
+
+<div class="card">
+  <h2>Paid by</h2>
+  {% if payer_rows %}
+  <ul style="margin:0;padding-left:1.2rem;">
+    {% for p in payer_rows %}
+    <li>{{ p.name }}: ₹{{ p.amount|floatformat:2 }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-state">No payers recorded.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Participant shares</h2>
+  {% if share_rows %}
+  <ul style="margin:0;padding-left:1.2rem;">
+    {% for s in share_rows %}
+    <li>{{ s.name }}: ₹{{ s.share|floatformat:2 }}</li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty-state">No participants.</p>
+  {% endif %}
+</div>
+{% endblock %}

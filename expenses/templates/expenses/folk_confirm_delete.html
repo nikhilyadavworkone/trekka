@@ -1,0 +1,14 @@
+{% extends "expenses/base.html" %}
+{% block title %}Delete folk{% endblock %}
+{% block content %}
+<h1 class="page-title">Delete folk</h1>
+<div class="card">
+  <p>Remove <strong>{{ folk.name }}</strong> from the system?</p>
+  <p class="muted">Deletion only works if this person is not linked to any expense.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a class="btn btn-secondary" href="{% url 'expenses:folk_list' %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

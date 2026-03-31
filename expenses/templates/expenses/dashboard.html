@@ -1,0 +1,35 @@
+{% extends "expenses/base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="page-title">Dashboard</h1>
+<p class="muted">Your trips and shared expenses.</p>
+<div class="actions-row" style="margin:1rem 0;">
+  <a class="btn" href="{% url 'expenses:event_create' %}">+ Create event</a>
+  <a class="btn btn-secondary" href="{% url 'expenses:folk_list' %}">Manage folks</a>
+</div>
+<div class="card">
+  <h2>Events</h2>
+  {% if events %}
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Date</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in events %}
+      <tr>
+        <td><a href="{% url 'expenses:event_detail' event_id=e.event_id %}">{{ e.name }}</a></td>
+        <td>{{ e.date }}</td>
+        <td><a class="btn btn-secondary btn-sm" href="{% url 'expenses:event_detail' event_id=e.event_id %}">Open</a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-state">No events yet. Create one to get started.</p>
+  {% endif %}
+</div>
+{% endblock %}

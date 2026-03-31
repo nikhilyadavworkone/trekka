@@ -1,0 +1,13 @@
+{% extends "expenses/base.html" %}
+{% block title %}Delete event{% endblock %}
+{% block content %}
+<h1 class="page-title">Delete event</h1>
+<div class="card">
+  <p>Delete <strong>{{ event.name }}</strong> ({{ event.date }})? All expenses in this event will be removed.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Delete</button>
+    <a class="btn btn-secondary" href="{% url 'expenses:event_detail' event_id=event.event_id %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

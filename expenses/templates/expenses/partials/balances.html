@@ -1,0 +1,12 @@
+{% if balances %}
+<ul class="balance-list" style="list-style:none;padding:0;margin:0;">
+  {% for b in balances %}
+  <li style="padding:0.4rem 0;border-bottom:1px solid var(--border);">
+    <span class="{{ b.css_class }}">{{ b.name }}: {% if b.net > 0 %}+{% endif %}₹{{ b.net|floatformat:2 }}</span>
+    <span class="muted"> ({{ b.subtitle }})</span>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty-state">No balance data (add expenses with participants).</p>
+{% endif %}

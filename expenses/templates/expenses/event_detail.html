@@ -1,0 +1,36 @@
+{% extends "expenses/base.html" %}
+{% block title %}{{ event.name }}{% endblock %}
+{% block content %}
+<div class="actions-row" style="margin-bottom:0.75rem;">
+  <a class="btn btn-secondary btn-sm" href="{% url 'expenses:dashboard' %}">← Back</a>
+</div>
+<h1 class="page-title">{{ event.name }}</h1>
+<p class="muted">Date: {{ event.date }}</p>
+
+<div class="card">
+  <h2>Participants</h2>
+  {% if participants %}
+  <p>{% for p in participants %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  {% else %}
+  <p class="empty-state">No participants yet — they appear when you add expenses.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>Expenses</h2>
+  <div class="actions-row" style="margin-bottom:0.75rem;">
+    <a class="btn" href="{% url 'expenses:expense_create' event_id=event.event_id %}">+ Add expense</a>
+  </div>
+  {% include "expenses/partials/expense_table.html" with event=event expense_rows=expense_rows %}
+</div>
+
+<div class="card">
+  <h2>Balances</h2>
+  {% include "expenses/partials/balances.html" %}
+</div>
+
+<div class="card">
+  <h2>Settlements</h2>
+  {% include "expenses/partials/settlements.html" %}
+</div>
+{% endblock %}

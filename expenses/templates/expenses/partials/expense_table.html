@@ -1,0 +1,44 @@
+{% if expense_rows %}
+<table class="data">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Amount</th>
+      <th>Participants</th>
+      <th>Paid by</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in expense_rows %}
+    <tr>
+      <td><code>{{ row.expense_id|truncatechars:12 }}</code></td>
+      <td>₹{{ row.amount|floatformat:2 }}</td>
+      <td>
+        {% if row.participant_names %}
+          {{ row.participant_names|join:", " }}
+        {% else %}
+          <span class="muted">—</span>
+        {% endif %}
+      </td>
+      <td>
+        {% for p in row.payer_lines %}
+          {{ p.name }} ₹{{ p.amount|floatformat:2 }}{% if not forloop.last %}; {% endif %}
+        {% empty %}
+          <span class="muted">—</span>
+        {% endfor %}
+      </td>
+      <td class="actions-row">
+        <a class="btn btn-secondary btn-sm" href="{% url 'expenses:expense_detail' event_id=event.event_id expense_id=row.expense_id %}">View</a>
+        <form class="inline-form" method="post" action="{% url 'expenses:expense_delete' event_id=event.event_id expense_id=row.expense_id %}" onsubmit="return confirm('Delete this expense?');">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty-state">No expenses yet. Add one to split costs.</p>
+{% endif %}

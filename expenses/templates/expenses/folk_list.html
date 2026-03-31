@@ -1,0 +1,33 @@
+{% extends "expenses/base.html" %}
+{% block title %}Folks{% endblock %}
+{% block content %}
+<h1 class="page-title">Folks</h1>
+<div class="actions-row" style="margin-bottom:1rem;">
+  <a class="btn" href="{% url 'expenses:folk_create' %}">+ Add folk</a>
+</div>
+<div class="card">
+  {% if folks %}
+  <table class="data">
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for f in folks %}
+      <tr>
+        <td>{{ f.name }}</td>
+        <td class="actions-row">
+          <a class="btn btn-secondary btn-sm" href="{% url 'expenses:folk_edit' folk_id=f.folk_id %}">Edit</a>
+          <a class="btn btn-danger btn-sm" href="{% url 'expenses:folk_delete' folk_id=f.folk_id %}">Delete</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="empty-state">No folks yet. Add people you split expenses with.</p>
+  {% endif %}
+</div>
+{% endblock %}

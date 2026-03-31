@@ -1,0 +1,351 @@
+# 🧾 Expense Tracker (Splitwise-like) — Neo4j Backend Design & Implementation Prompt
+
+## 🎯 Objective
+
+Build a production-grade backend system using Neo4j for a Splitwise-like expense tracking application. The system must support:
+
+* Multiple users (folks)
+* Events (groups like trips)
+* Expenses within events
+* Multiple payers per expense
+* Multiple participants per expense
+* Equal and unequal splits
+* Accurate balance and settlement computation
+
+---
+
+# 🧱 1. Data Model (Neo4j Graph Schema)
+
+## Nodes
+
+### 1. Folk (User)
+
+Represents a user in the system.
+
+```
+(:Folk {
+  folk_id: STRING (unique),
+  name: STRING
+})
+```
+
+---
+
+### 2. Event
+
+Represents a group of expenses (e.g., trip).
+
+```
+(:Event {
+  event_id: STRING (unique),
+  name: STRING,
+  date: DATE
+})
+```
+
+---
+
+### 3. Expense
+
+Represents a single expense entry.
+
+```
+(:Expense {
+  expense_id: STRING (unique),
+  amount: FLOAT
+})
+```
+
+---
+
+## Relationships
+
+### 1. Payment
+
+Represents who paid how much.
+
+```
+(:Folk)-[:PAID {
+  amount: FLOAT
+}]->(:Expense)
+```
+
+Rules:
+
+* A user can have only ONE `PAID` relationship per expense
+* Multiple users can pay for the same expense
+* `amount` is REQUIRED and is the source of truth
+
+---
+
+### 2. Participation (Split Logic)
+
+Represents who is part of the expense and their share weight.
+
+```
+(:Expense)-[:HAS_ACTOR {
+  weight: FLOAT
+}]->(:Folk)
+```
+
+Rules:
+
+* Defines participants of the expense
+* `weight` determines share proportion
+* Equal split = all weights = 1
+* Unequal split = different weights
+
+---
+
+### 3. Event → Expense
+
+```
+(:Event)-[:HAS_EXPENSE]->(:Expense)
+```
+
+---
+
+# ⚠️ 2. Core Constraints & Invariants
+
+These MUST be enforced in application logic:
+
+### 1. Payment Consistency
+
+```
+SUM(PAID.amount) == Expense.amount
+```
+
+If violated → reject operation
+
+---
+
+### 2. Participation Requirement
+
+* Every expense MUST have at least 1 participant
+* Every participant MUST have a `HAS_ACTOR` relation
+
+---
+
+### 3. No Duplicate Relationships
+
+* Only ONE `PAID` per (Folk, Expense)
+* Only ONE `HAS_ACTOR` per (Folk, Expense)
+
+---
+
+### 4. No Implicit Logic in DB
+
+DO NOT:
+
+* Use negative values to indicate meaning
+* Use placeholder values like `-1`
+
+ALL stored values must be explicit and factual.
+
+---
+
+# 🧠 3. Business Logic
+
+## 1. Owed Calculation
+
+For each expense:
+
+```
+total_weight = sum(weight of all participants)
+
+owed_amount_per_user =
+    (user.weight / total_weight) * expense.amount
+```
+
+---
+
+## 2. Net Balance Per User
+
+Across all expenses in an event:
+
+```
+total_paid = sum(PAID.amount)
+total_owed = sum(derived owed amounts)
+
+net_balance = total_paid - total_owed
+```
+
+Interpretation:
+
+* net > 0 → user should receive money
+* net < 0 → user owes money
+
+---
+
+## 3. Settlement Logic (Core Feature)
+
+Goal:
+Convert net balances into minimal transactions.
+
+Algorithm:
+
+1. Separate users:
+
+   * Creditors (net > 0)
+   * Debtors (net < 0)
+
+2. Sort:
+
+   * Creditors descending
+   * Debtors ascending
+
+3. Greedy match:
+
+   ```
+   while both lists not empty:
+       take top creditor & debtor
+       settlement_amount = min(abs(debtor), creditor)
+
+       debtor pays creditor
+
+       update balances
+       remove if settled
+   ```
+
+---
+
+# 🧮 4. Query Layer (Neo4j)
+
+## Net Balance Query (Correct Version)
+
+```
+MATCH (ev:Event {event_id: $eventId})-[:HAS_EXPENSE]->(e:Expense)
+
+// Compute total weight per expense
+MATCH (e)-[ha:HAS_ACTOR]->(f:Folk)
+WITH e, collect({folk: f, weight: ha.weight}) AS participants,
+     sum(ha.weight) AS total_weight
+
+UNWIND participants AS p
+WITH p.folk AS f,
+     (p.weight * 1.0 / total_weight) * e.amount AS owed_amount,
+     e
+
+WITH f, sum(owed_amount) AS total_owed
+
+OPTIONAL MATCH (f)-[p:PAID]->(e:Expense)<-[:HAS_EXPENSE]-(ev:Event {event_id: $eventId})
+WITH f, total_owed, sum(p.amount) AS total_paid
+
+RETURN
+    f.folk_id AS folk_id,
+    f.name AS name,
+    coalesce(total_paid, 0) AS total_paid,
+    total_owed,
+    (coalesce(total_paid, 0) - total_owed) AS net_balance
+ORDER BY net_balance DESC;
+```
+
+---
+
+# 🛠️ 5. Service Architecture (IMPORTANT)
+
+## Service 1: CRUD Layer
+
+### Responsibilities:
+
+* Create/update/delete:
+
+  * Folk
+  * Event
+  * Expense
+
+### Expense Creation Flow:
+
+1. Accept:
+
+   * participants (with weights OR equal)
+   * payers (with amounts)
+
+2. Compute:
+
+   * total amount
+
+3. Validate:
+
+   * sum(paid) == total
+
+4. Write:
+
+   * Expense node
+   * HAS_ACTOR relations
+   * PAID relations
+
+---
+
+## Service 2: Business Logic Layer
+
+Separate utility module responsible for:
+
+### Functions:
+
+* `calculateOwed(expense)`
+* `calculateNetBalances(eventId)`
+* `generateSettlements(balances)`
+
+### Requirements:
+
+* Pure functions (no DB dependency where possible)
+* Deterministic
+* No side effects
+* Fully testable
+
+---
+
+# 🧪 6. Edge Cases to Handle
+
+* Expense with single participant
+* Expense with multiple payers
+* Unequal splits
+* Missing payment → reject
+* Floating precision issues → round at final stage only
+* User participates but does not pay
+* User pays but is not a participant (allowed? define policy)
+
+---
+
+# 🚀 7. Implementation Guidelines
+
+* Keep DB layer thin
+* Move logic to application layer
+* Avoid complex Cypher for settlements
+* Use Cypher only for aggregation
+* Use backend (JS/TS) for algorithms
+
+---
+
+# 📌 8. Future Extensions (Do NOT implement now)
+
+* Settlement tracking:
+
+  ```
+  (:Folk)-[:SETTLED]->(:Folk)
+  ```
+* Expense categories
+* Multi-currency support
+* Audit logs
+
+---
+
+# ✅ Final Notes
+
+This system must:
+
+* Be mathematically correct
+* Avoid hidden assumptions
+* Be debuggable
+* Be extensible
+
+The Neo4j schema is FINAL and should not be redesigned unless necessary.
+
+Focus on:
+
+* correctness
+* clarity
+* separation of concerns
+
+---

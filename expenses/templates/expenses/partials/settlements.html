@@ -1,0 +1,11 @@
+{% if settlements %}
+<div class="settlements">
+  {% for s in settlements %}
+  <div class="settlement-line">
+    <strong>{{ s.from_name }}</strong> → <strong>{{ s.to_name }}</strong> : ₹{{ s.amount|floatformat:2 }}
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty-state">Everyone is settled up.</p>
+{% endif %}

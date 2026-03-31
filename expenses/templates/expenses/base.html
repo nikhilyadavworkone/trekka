@@ -1,0 +1,30 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title|default:"Trekka" }}{% endblock %} · Trekka</title>
+  <link rel="stylesheet" href="{% static 'expenses/css/app.css' %}">
+</head>
+<body>
+  <header class="site-nav">
+    <a class="brand" href="{% url 'expenses:dashboard' %}">Trekka</a>
+    <nav>
+      <a href="{% url 'expenses:dashboard' %}">Dashboard</a>
+      <a href="{% url 'expenses:event_list' %}">Events</a>
+      <a href="{% url 'expenses:folk_list' %}">Folks</a>
+    </nav>
+  </header>
+  <main class="container">
+    {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}
+      <li class="{{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

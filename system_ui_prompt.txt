@@ -1,0 +1,357 @@
+# 🎨 Expense Tracker UI (Django Templates) — Implementation Prompt
+
+## 🎯 Objective
+
+Build a server-rendered UI using Django Templates for a Splitwise-like expense tracker system backed by Neo4j.
+
+The UI must:
+
+* Be clean, minimal, and functional
+* Support all core workflows (CRUD + balances + settlements)
+* Integrate cleanly with backend services
+* Be modular and reusable
+
+---
+
+# 🧱 1. Tech Stack & Structure
+
+## Stack
+
+* Django (views + templates)
+* HTML + CSS (use Tailwind or simple CSS)
+* Minimal JS (only where needed)
+
+---
+
+## Project Structure
+
+```id="lgrxvc"
+project/
+│
+├── app/
+│   ├── views/
+│   ├── services/        # calls to Neo4j + business logic
+│   ├── utils/           # balance + settlement logic
+│   ├── templates/
+│   │   ├── base.html
+│   │   ├── folk/
+│   │   ├── event/
+│   │   ├── expense/
+│   │   ├── dashboard/
+│   │
+│   ├── static/
+│   │   ├── css/
+│   │   ├── js/
+│
+├── urls.py
+```
+
+---
+
+# 👥 2. Core UI Pages
+
+## 1. Dashboard
+
+### Purpose:
+
+* Entry point
+* Overview of events and balances
+
+### Features:
+
+* List all events
+* Show:
+
+  * event name
+  * date
+* Button:
+
+  * ➕ Create Event
+
+---
+
+## 2. Folk (User) Management
+
+### Pages:
+
+### A. List Folks
+
+* Table:
+
+  * Name
+* Actions:
+
+  * Add Folk
+  * Edit/Delete
+
+---
+
+### B. Create/Edit Folk
+
+Form:
+
+```id="7vr7u4"
+name
+```
+
+---
+
+## 3. Event Pages
+
+### A. Event List
+
+* List all events
+* Actions:
+
+  * View Event
+  * Delete
+
+---
+
+### B. Create Event
+
+Form:
+
+```id="njfdfp"
+name
+date
+```
+
+---
+
+### C. Event Detail Page (IMPORTANT)
+
+This is the main working screen.
+
+### Sections:
+
+#### 1. Event Info
+
+* Name
+* Date
+
+---
+
+#### 2. Participants
+
+* List all folks involved in event
+
+---
+
+#### 3. Expenses List
+
+Table:
+
+* Expense ID
+* Amount
+* Participants (names)
+* Paid by (names + amount)
+* Actions:
+
+  * View
+  * Delete
+
+---
+
+#### 4. Add Expense Button
+
+---
+
+#### 5. Balances Section (CRITICAL)
+
+Display:
+
+```id="nq8v0s"
+Nikhil: +3000 (should receive)
+Manish: -3000 (owes)
+```
+
+---
+
+#### 6. Settlements Section
+
+Display:
+
+```id="0h2qht"
+Manish → Nikhil : ₹3000
+```
+
+---
+
+# 💰 4. Expense UI
+
+## A. Create Expense Page
+
+### Inputs:
+
+#### 1. Participants
+
+* Multi-select checkboxes
+
+---
+
+#### 2. Paid By
+
+Dynamic input:
+
+```id="nh9q7m"
+User → amount
+```
+
+---
+
+#### 3. Split Type
+
+Options:
+
+* Equal
+* Custom
+
+---
+
+### If Equal:
+
+* auto assign weight = 1
+
+---
+
+### If Custom:
+
+Allow input:
+
+```id="gi0ej7"
+User → weight
+```
+
+---
+
+### Validation:
+
+* Sum of paid amounts == total expense
+* At least 1 participant
+
+---
+
+## B. Expense Detail Page
+
+Show:
+
+* Total amount
+* Who paid and how much
+* Participants + their share
+
+---
+
+# 🧠 5. Backend Integration
+
+Views should:
+
+## For Event Detail:
+
+* Fetch:
+
+  * expenses
+  * participants
+  * balances (via util)
+  * settlements (via util)
+
+---
+
+## For Expense Creation:
+
+* Accept form data
+* Transform into:
+
+  * participants + weights
+  * payers + amounts
+* Call service layer
+
+---
+
+# 🔄 6. Template Design Guidelines
+
+## Base Template (`base.html`)
+
+Include:
+
+* Navbar
+* Simple layout
+* Block structure:
+
+```id="3l3r8j"
+{% block content %}{% endblock %}
+```
+
+---
+
+## Reusable Components
+
+* Expense table
+* Balance card
+* Settlement list
+* Form inputs
+
+---
+
+# 🎨 7. UI/UX Guidelines
+
+* Keep minimal (no heavy JS)
+* Clear financial display:
+
+  * Green → positive balance
+  * Red → negative balance
+* Use cards/sections
+* Avoid clutter
+
+---
+
+# ⚠️ 8. Edge Cases UI Must Handle
+
+* Expense with single participant
+* Multiple payers
+* Unequal splits
+* No expenses yet
+* Zero balance state
+
+---
+
+# 🚀 9. Implementation Steps (for agent)
+
+## Step 1:
+
+Setup Django project + base template
+
+## Step 2:
+
+Implement Folk CRUD UI
+
+## Step 3:
+
+Implement Event CRUD UI
+
+## Step 4:
+
+Implement Event Detail Page
+
+## Step 5:
+
+Implement Expense Creation Form
+
+## Step 6:
+
+Integrate balance calculation
+
+## Step 7:
+
+Integrate settlement display
+
+---
+
+# ✅ Final Notes
+
+* Keep templates clean and modular
+* Do NOT put business logic in templates
+* Use Django views/services for all computations
+* Ensure correctness over UI complexity
+
+---
