@@ -3,3 +3,7 @@ neo4j>=5.14
 python-dotenv>=1.0
 djangorestframework>=3.15
 pytest>=8.0
+langgraph>=0.2
+langchain>=0.3
+langchain-core>=0.3
+langchain-groq>=0.2
